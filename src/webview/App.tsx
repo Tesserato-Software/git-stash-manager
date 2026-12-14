@@ -55,6 +55,12 @@ export function App() {
             setDetails(undefined);
           }
           break;
+        case "selectionInvalidated":
+          // create/drop/clear shift stash indices, so the current selection is
+          // no longer trustworthy.
+          setSelectedRef(undefined);
+          setDetails(undefined);
+          break;
         case "error":
           setError(message.message);
           setStashesLoading(false);
@@ -86,6 +92,18 @@ export function App() {
     postMessage({ type: "popStash", ref });
   };
 
+  const handleCreate = () => {
+    postMessage({ type: "createStash" });
+  };
+
+  const handleDrop = (ref: string) => {
+    postMessage({ type: "dropStash", ref });
+  };
+
+  const handleClear = () => {
+    postMessage({ type: "clearStashes" });
+  };
+
   const filteredStashes = useMemo(() => {
     const query = filter.trim().toLowerCase();
     if (!query) {
@@ -112,7 +130,18 @@ export function App() {
             onChange={(event) => setFilter(event.target.value)}
             aria-label="Filter stashes"
           />
-          <button className="button" onClick={handleRefresh}>
+          <button className="button" onClick={handleCreate} disabled={stashesLoading}>
+            New stash
+          </button>
+          <button
+            className="button button--danger"
+            onClick={handleClear}
+            disabled={stashesLoading || stashes.length === 0}
+            title="Permanently delete all stashes"
+          >
+            Clear all
+          </button>
+          <button className="button" onClick={handleRefresh} disabled={stashesLoading}>
             Refresh
           </button>
         </div>
@@ -139,8 +168,10 @@ export function App() {
               busyAction={
                 busyAction && busyAction.ref === selectedRef ? busyAction.action : undefined
               }
+              disabled={stashesLoading}
               onApply={handleApply}
               onPop={handlePop}
+              onDrop={handleDrop}
             />
             {details && <DiffViewer patch={details.patchRaw} />}
           </ErrorBoundary>

@@ -1,6 +1,8 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type {
+  CreateStashOptions,
+  CreateStashResult,
   GitStashDetails,
   GitStashEntry,
   StashActionKind,
@@ -132,4 +134,45 @@ async function runStashApply(
       stderr || err.message
     );
   }
+}
+
+/**
+ * Create a new stash from the current changes (`git stash push`). Returns
+ * `created: false` when there was nothing to stash, which Git reports via
+ * "No local changes to save" with a zero exit code (not an error).
+ */
+export async function createStash(
+  cwd: string,
+  options: CreateStashOptions
+): Promise<CreateStashResult> {
+  const args = ["stash", "push"];
+  if (options.keepIndex) {
+    args.push("--keep-index");
+  }
+  if (options.includeUntracked) {
+    args.push("--include-untracked");
+  }
+  const message = options.message?.trim();
+  if (message) {
+    // `-m` terminates option parsing for the message, and execFile passes it as
+    // a single argv entry, so no shell quoting/injection is possible.
+    args.push("-m", message);
+  }
+
+  const output = await runGit(args, cwd);
+  return { created: !/No local changes to save/i.test(output), output: output.trim() };
+}
+
+/** Permanently delete a single stash (`git stash drop <ref>`). Destructive. */
+export async function dropStash(ref: string, cwd: string): Promise<string> {
+  if (!isValidStashRef(ref)) {
+    throw new GitError(`Invalid stash reference: ${ref}`);
+  }
+  const output = await runGit(["stash", "drop", ref], cwd);
+  return output.trim();
+}
+
+/** Permanently delete every stash in the repository (`git stash clear`). Destructive. */
+export async function clearStashes(cwd: string): Promise<void> {
+  await runGit(["stash", "clear"], cwd);
 }

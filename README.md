@@ -4,8 +4,8 @@ A visual Git stash inspector for VS Code that helps you find, inspect, and
 understand stashes — including ones created indirectly during commit, merge,
 pull, or rebase flows — without leaving the editor.
 
-Inspection is fully read-only. The one mutating action — applying a stash to
-your working tree — is always opt-in and gated behind an explicit confirmation.
+Inspection is fully read-only. Every mutating action — applying, creating, or
+deleting a stash — is opt-in and gated behind an explicit confirmation.
 
 ## Features
 
@@ -22,6 +22,10 @@ your working tree — is always opt-in and gated behind an explicit confirmation
   **Pop** it (`git stash pop`, removes it once it applies cleanly). Both require
   a confirmation dialog first. Merge conflicts are surfaced clearly — the changes
   are applied with conflict markers and the stash is kept for `pop`.
+- **Create** a stash (`git stash push`) with an optional message and options to
+  include untracked files and to keep staged changes.
+- **Drop** a single stash or **Clear all** stashes (`git stash drop` /
+  `git stash clear`), each behind a strong confirmation dialog.
 - Refresh, filter, and clear loading/empty/error states.
 
 ## Architecture
@@ -75,9 +79,9 @@ npm run watch:webview     # in another
 
 ## Safety
 
-The only actions that touch Git state are **Apply** and **Pop**, and both are
-opt-in: nothing runs until you confirm a modal dialog. Apply is non-destructive
-by nature (it keeps the stash); Pop only removes the stash when it applies
-cleanly, and keeps it whenever a conflict occurs. The more destructive `drop`
-and `clear` are intentionally still not implemented. See `planning.md` and
-`ai-spec-kit.md` for the full spec.
+Every action that touches Git state is opt-in: nothing runs until you confirm a
+modal dialog. Apply is non-destructive by nature (it keeps the stash); Pop only
+removes the stash when it applies cleanly, and keeps it whenever a conflict
+occurs. The destructive actions — **Drop** (one stash) and **Clear all** (every
+stash) — are permanent and require confirming a strong dialog before Git runs.
+See `planning.md` and `ai-spec-kit.md` for the full spec.

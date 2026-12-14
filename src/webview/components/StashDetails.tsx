@@ -7,8 +7,11 @@ interface StashDetailsProps {
   loading: boolean;
   /** The action currently running against this stash, if any. */
   busyAction?: StashActionKind;
+  /** Disable actions while another operation (e.g. a refresh) is in flight. */
+  disabled?: boolean;
   onApply: (ref: string) => void;
   onPop: (ref: string) => void;
+  onDrop: (ref: string) => void;
 }
 
 export function StashDetails({
@@ -16,8 +19,10 @@ export function StashDetails({
   details,
   loading,
   busyAction,
+  disabled,
   onApply,
-  onPop
+  onPop,
+  onDrop
 }: StashDetailsProps) {
   if (!stashRef) {
     return (
@@ -33,7 +38,7 @@ export function StashDetails({
     return <p className="muted">No details available for {stashRef}.</p>;
   }
 
-  const busy = busyAction !== undefined;
+  const busy = busyAction !== undefined || disabled === true;
 
   return (
     <div className="details">
@@ -56,11 +61,19 @@ export function StashDetails({
           >
             {busyAction === "pop" ? "Popping…" : "Pop"}
           </button>
+          <button
+            className="button button--danger"
+            disabled={busy}
+            onClick={() => onDrop(details.ref)}
+            title="Permanently delete this stash"
+          >
+            Drop
+          </button>
         </div>
       </div>
       <p className="muted details__hint">
-        Apply keeps the stash; Pop removes it once it applies cleanly. You'll be
-        asked to confirm.
+        Apply keeps the stash; Pop removes it once it applies cleanly; Drop
+        deletes it. You'll be asked to confirm.
       </p>
       <h3 className="details__heading">Changed files</h3>
       <ChangedFilesList files={details.files} />

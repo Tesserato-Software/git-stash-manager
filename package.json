@@ -2,7 +2,7 @@
   "name": "git-stash-manager",
   "displayName": "Git Stash Manager",
   "description": "A visual Git stash inspector for VS Code that helps you find, inspect, and understand stashes without leaving the editor.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "git-stash-manager-official",
   "license": "MIT",
   "repository": {
@@ -43,7 +43,7 @@
     "build": "npm run build:extension && npm run build:webview",
     "watch:extension": "tsc -p tsconfig.extension.json --watch",
     "watch:webview": "vite build --watch",
-    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc -p tsconfig.extension.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
     "vscode:prepublish": "npm run build"
   },
