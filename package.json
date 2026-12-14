@@ -43,7 +43,7 @@
     "build": "npm run build:extension && npm run build:webview",
     "watch:extension": "tsc -p tsconfig.extension.json --watch",
     "watch:webview": "vite build --watch",
-    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc -p tsconfig.extension.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
     "vscode:prepublish": "npm run build"
   },
