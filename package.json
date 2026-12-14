@@ -13,6 +13,7 @@
     "url": "https://github.com/Tesserato-Software/git-stash-manager/issues"
   },
   "homepage": "https://github.com/Tesserato-Software/git-stash-manager#readme",
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.85.0"
   },
