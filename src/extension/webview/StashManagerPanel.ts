@@ -2,6 +2,9 @@ import * as vscode from "vscode";
 import {
   GitError,
   applyStash,
+  clearStashes,
+  createStash,
+  dropStash,
   getStashDetails,
   isGitRepository,
   listStashes,
@@ -81,6 +84,15 @@ export class StashManagerPanel {
         break;
       case "popStash":
         await this.runStashAction(message.ref, "pop");
+        break;
+      case "createStash":
+        await this.createStash();
+        break;
+      case "dropStash":
+        await this.dropStashAction(message.ref);
+        break;
+      case "clearStashes":
+        await this.clearStashesAction();
         break;
     }
   }
@@ -193,6 +205,128 @@ export class StashManagerPanel {
       await this.refreshStashes();
     } catch (error) {
       // The webview clears its busy state when it receives the error message.
+      this.reportError(error);
+    }
+  }
+
+  /** Create a new stash, collecting the message and options via native prompts. */
+  private async createStash(): Promise<void> {
+    const cwd = this.resolveCwd();
+    if (!cwd) {
+      return;
+    }
+
+    const message = await vscode.window.showInputBox({
+      title: "Create stash",
+      prompt: "Optional message for the new stash",
+      placeHolder: "e.g. WIP on login form"
+    });
+    if (message === undefined) {
+      return; // User cancelled the input box.
+    }
+
+    const options = await vscode.window.showQuickPick(
+      [
+        { label: "Include untracked files", flag: "untracked" as const },
+        { label: "Keep staged changes in the working tree", flag: "keepIndex" as const }
+      ],
+      {
+        canPickMany: true,
+        title: "Create stash — options",
+        placeHolder: "Select options (optional), then press Enter"
+      }
+    );
+    if (options === undefined) {
+      return; // User cancelled the options picker.
+    }
+
+    this.post({ type: "stashesLoading" });
+    try {
+      const result = await createStash(cwd, {
+        message,
+        includeUntracked: options.some((o) => o.flag === "untracked"),
+        keepIndex: options.some((o) => o.flag === "keepIndex")
+      });
+      void vscode.window.showInformationMessage(
+        result.created ? "Created a new stash." : "No local changes to stash."
+      );
+      this.post({ type: "selectionInvalidated" });
+      await this.refreshStashes();
+    } catch (error) {
+      this.reportError(error);
+    }
+  }
+
+  /** Permanently delete a single stash after a strong, modal confirmation. */
+  private async dropStashAction(ref: string): Promise<void> {
+    const cwd = this.resolveCwd();
+    if (!cwd) {
+      return;
+    }
+
+    const confirmed = await vscode.window.showWarningMessage(
+      `Delete ${ref}?`,
+      {
+        modal: true,
+        detail: `This permanently deletes the stash ${ref}. This cannot be undone.`
+      },
+      "Delete"
+    );
+    if (confirmed !== "Delete") {
+      return;
+    }
+
+    this.post({ type: "stashesLoading" });
+    try {
+      await dropStash(ref, cwd);
+      void vscode.window.showInformationMessage(`Deleted ${ref}.`);
+      this.post({ type: "selectionInvalidated" });
+      await this.refreshStashes();
+    } catch (error) {
+      this.reportError(error);
+    }
+  }
+
+  /** Permanently delete every stash after a strong, modal confirmation. */
+  private async clearStashesAction(): Promise<void> {
+    const cwd = this.resolveCwd();
+    if (!cwd) {
+      return;
+    }
+
+    let count: number;
+    try {
+      count = (await listStashes(cwd)).length;
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    if (count === 0) {
+      void vscode.window.showInformationMessage("There are no stashes to clear.");
+      return;
+    }
+
+    const confirmed = await vscode.window.showWarningMessage(
+      `Delete all ${count} ${count === 1 ? "stash" : "stashes"}?`,
+      {
+        modal: true,
+        detail: "This permanently deletes every stash in this repository. This cannot be undone."
+      },
+      "Delete all"
+    );
+    if (confirmed !== "Delete all") {
+      return;
+    }
+
+    this.post({ type: "stashesLoading" });
+    try {
+      await clearStashes(cwd);
+      void vscode.window.showInformationMessage(
+        `Cleared ${count} ${count === 1 ? "stash" : "stashes"}.`
+      );
+      this.post({ type: "selectionInvalidated" });
+      await this.refreshStashes();
+    } catch (error) {
       this.reportError(error);
     }
   }

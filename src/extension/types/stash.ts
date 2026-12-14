@@ -87,6 +87,21 @@ export type StashActionResult = {
   output: string;
 };
 
+// Options for creating a new stash (`git stash push`).
+export type CreateStashOptions = {
+  message?: string;
+  /** Include untracked files (`--include-untracked`). */
+  includeUntracked: boolean;
+  /** Leave staged changes in the working tree (`--keep-index`). */
+  keepIndex: boolean;
+};
+
+export type CreateStashResult = {
+  /** False when there was nothing to stash ("No local changes to save"). */
+  created: boolean;
+  output: string;
+};
+
 // Typed message contract between the webview and the extension host.
 
 export type WebviewToExtensionMessage =
@@ -94,7 +109,10 @@ export type WebviewToExtensionMessage =
   | { type: "refreshStashes" }
   | { type: "selectStash"; ref: string }
   | { type: "applyStash"; ref: string }
-  | { type: "popStash"; ref: string };
+  | { type: "popStash"; ref: string }
+  | { type: "createStash" }
+  | { type: "dropStash"; ref: string }
+  | { type: "clearStashes" };
 
 export type ExtensionToWebviewMessage =
   | { type: "stashesLoading" }
@@ -103,4 +121,7 @@ export type ExtensionToWebviewMessage =
   | { type: "stashDetailsLoaded"; payload: GitStashDetails }
   | { type: "stashActionRunning"; ref: string; action: StashActionKind }
   | { type: "stashActionResult"; result: StashActionResult }
+  // Sent after create/drop/clear: stash indices shift, so any current
+  // selection is no longer reliable and the webview should reset it.
+  | { type: "selectionInvalidated" }
   | { type: "error"; message: string };

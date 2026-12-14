@@ -5,6 +5,25 @@ All notable changes to the **Git Stash Manager** extension are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- **Create stash** (`git stash push`) from the panel toolbar, with an optional
+  message and options to include untracked files (`--include-untracked`) and to
+  keep staged changes in the working tree (`--keep-index`).
+- **Drop** a single stash (`git stash drop`) from the stash details pane, and
+  **Clear all** stashes (`git stash clear`) from the toolbar. Both are
+  destructive and require confirming a strong modal dialog ("Delete" /
+  "Delete all") before Git runs.
+- Continuous integration (GitHub Actions) running type-check, tests, build, and
+  `vsce package` on every pull request and on pushes to `main`.
+
+### Changed
+
+- After creating, dropping, or clearing stashes, the current selection is reset,
+  since those operations shift stash indices.
+
 ## [0.2.0] - 2026-07-23
 
 ### Added

@@ -4,7 +4,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { GitError, applyStash, listStashes, popStash } from "../src/extension/git/gitService";
+import {
+  GitError,
+  applyStash,
+  clearStashes,
+  createStash,
+  dropStash,
+  listStashes,
+  popStash
+} from "../src/extension/git/gitService";
 
 // Integration tests: these exercise the real `git` binary against throwaway
 // repositories, which is the only meaningful way to verify apply/pop and the
@@ -101,4 +109,68 @@ test("rejects an invalid stash reference before touching Git", async () => {
   const dir = makeRepo();
   await assert.rejects(() => applyStash("HEAD; rm -rf /", dir), GitError);
   await assert.rejects(() => popStash("not-a-ref", dir), GitError);
+});
+
+test("createStash stashes tracked changes with a message", async () => {
+  const dir = makeRepo();
+  writeFileSync(join(dir, "a.txt"), "line1\nWIP\nline3\n");
+
+  const result = await createStash(dir, {
+    message: "my work in progress",
+    includeUntracked: false,
+    keepIndex: false
+  });
+
+  assert.equal(result.created, true);
+  const stashes = await listStashes(dir);
+  assert.equal(stashes.length, 1);
+  assert.ok(stashes[0].message.includes("my work in progress"));
+  // Working tree is restored to HEAD.
+  assert.ok(!readFile(dir, "a.txt").includes("WIP"));
+});
+
+test("createStash reports created=false when there is nothing to stash", async () => {
+  const dir = makeRepo();
+  const result = await createStash(dir, { includeUntracked: false, keepIndex: false });
+  assert.equal(result.created, false);
+  assert.equal((await listStashes(dir)).length, 0);
+});
+
+test("createStash with includeUntracked stashes a new untracked file", async () => {
+  const dir = makeRepo();
+  writeFileSync(join(dir, "new.txt"), "brand new\n");
+
+  // Without the flag there is nothing tracked to stash.
+  const withoutFlag = await createStash(dir, { includeUntracked: false, keepIndex: false });
+  assert.equal(withoutFlag.created, false);
+
+  const withFlag = await createStash(dir, { includeUntracked: true, keepIndex: false });
+  assert.equal(withFlag.created, true);
+  assert.equal((await listStashes(dir)).length, 1);
+});
+
+test("dropStash removes the specified stash", async () => {
+  const dir = makeRepo();
+  writeFileSync(join(dir, "a.txt"), "first change\n");
+  git(dir, "stash");
+  writeFileSync(join(dir, "a.txt"), "second change\n");
+  git(dir, "stash");
+  assert.equal((await listStashes(dir)).length, 2);
+
+  await dropStash("stash@{0}", dir);
+
+  assert.equal((await listStashes(dir)).length, 1);
+});
+
+test("clearStashes removes every stash", async () => {
+  const dir = makeRepo();
+  for (const content of ["one\n", "two\n", "three\n"]) {
+    writeFileSync(join(dir, "a.txt"), content);
+    git(dir, "stash");
+  }
+  assert.equal((await listStashes(dir)).length, 3);
+
+  await clearStashes(dir);
+
+  assert.equal((await listStashes(dir)).length, 0);
 });

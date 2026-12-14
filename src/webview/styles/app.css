@@ -80,6 +80,15 @@ body {
   );
 }
 
+.button--danger {
+  color: #ffffff;
+  background: var(--vscode-statusBarItem-errorBackground, #c42b1c);
+}
+
+.button--danger:hover {
+  background: var(--vscode-statusBarItem-errorHoverBackground, #a82419);
+}
+
 .app__error {
   margin: 10px 14px 0;
   padding: 8px 12px;
