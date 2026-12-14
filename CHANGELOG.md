@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   surface as errors.
 - The stash list refreshes automatically after an apply or pop.
 
+### Fixed
+
+- Opening the manager in a multi-root workspace no longer shows a red error
+  banner (and no longer repeats it on every action). The extension now informs
+  the user once, via a non-intrusive notification, that it operates on the first
+  workspace folder.
+
 ## [0.1.0] - 2026-07-06
 
 ### Added

@@ -23,6 +23,8 @@ export class StashManagerPanel {
   private static current: StashManagerPanel | undefined;
 
   private readonly disposables: vscode.Disposable[] = [];
+  /** Guards the one-time multi-root notice so it isn't repeated on every action. */
+  private multiRootNoticeShown = false;
 
   static show(extensionUri: vscode.Uri): void {
     const column = vscode.window.activeTextEditor?.viewColumn;
@@ -94,11 +96,15 @@ export class StashManagerPanel {
       return undefined;
     }
     if (folders.length > 1) {
-      // MVP: operate on the first folder and make that explicit.
-      this.post({
-        type: "error",
-        message: `Multiple workspace folders detected. Using "${folders[0].name}" for now.`
-      });
+      // Operate on the first folder. This is a limitation, not an error, so it
+      // must not raise the webview error banner (which would also reappear on
+      // every refresh/select/action). Inform the user once, non-intrusively.
+      if (!this.multiRootNoticeShown) {
+        this.multiRootNoticeShown = true;
+        void vscode.window.showInformationMessage(
+          `Git Stash Manager is using the "${folders[0].name}" workspace folder.`
+        );
+      }
     }
     return folders[0].uri.fsPath;
   }
