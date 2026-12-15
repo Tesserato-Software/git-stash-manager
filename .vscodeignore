@@ -14,6 +14,10 @@ vite.config.ts
 planning.md
 ai-spec-kit.md
 
+# Editor and CI config — not needed by installed users
+.vscode/**
+.github/**
+
 # Dev artifacts
 node_modules/**
 **/*.map
