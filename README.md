@@ -28,6 +28,22 @@ deleting a stash — is opt-in and gated behind an explicit confirmation.
   `git stash clear`), each behind a strong confirmation dialog.
 - Refresh, filter, and clear loading/empty/error states.
 
+## Screenshots
+
+<!--
+  Screenshots to be added before publishing. Drop the PNG files into images/
+  using these exact names so the relative links below resolve both on GitHub
+  and on the Marketplace listing (which rewrites relative image paths to this
+  repository via the "repository" field in package.json — the images must be
+  committed on the default branch at publish time).
+-->
+
+![The stash list, showing each stash's reference, branch, and message](images/stash-list.png)
+
+![Side-by-side (split) diff of a stash's changed files](images/diff-split.png)
+
+![Creating a new stash, with an optional message and include-untracked / keep-index options](images/create-stash.png)
+
 ## Architecture
 
 The extension keeps Git logic and UI strictly separated:
